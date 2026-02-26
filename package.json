@@ -12,7 +12,11 @@
         "test": "turbo run test",
         "db:generate": "turbo run db:generate",
         "db:migrate": "turbo run db:migrate",
-        "db:studio": "cd packages/database && npx prisma studio"
+        "db:studio": "cd packages/database && npx prisma studio",
+        "start": "npm run start -w @hms/web"
+    },
+    "dependencies": {
+        "next": "^15.2.1"
     },
     "devDependencies": {
         "turbo": "^2.3.3",
