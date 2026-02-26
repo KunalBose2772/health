@@ -1,0 +1,18 @@
+[phases.setup]
+nixPkgs = ["nodejs_20"]
+
+[phases.install]
+cmds = [
+  "npm install"
+]
+
+[phases.build]
+cmds = [
+  "npm run build -w @hms/web"
+]
+
+[start]
+cmd = "node apps/web/node_modules/.bin/next start apps/web -p $PORT"
+
+[variables]
+NODE_ENV = "production"

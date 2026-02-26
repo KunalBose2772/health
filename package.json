@@ -7,13 +7,14 @@
     ],
     "scripts": {
         "dev": "turbo run dev",
-        "build": "turbo run build",
+        "build": "npm run build -w @hms/web",
+        "build:all": "turbo run build",
         "lint": "turbo run lint",
         "test": "turbo run test",
         "db:generate": "turbo run db:generate",
         "db:migrate": "turbo run db:migrate",
         "db:studio": "cd packages/database && npx prisma studio",
-        "start": "npm run start -w @hms/web"
+        "start": "cd apps/web && npx next start"
     },
     "dependencies": {
         "next": "^15.2.1"
