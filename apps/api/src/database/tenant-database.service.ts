@@ -1,5 +1,7 @@
-import { Injectable, Logger, Scope } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { Injectable, Logger } from '@nestjs/common';
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore
+import { PrismaClient } from '../../../../packages/database/generated/tenant-client';
 
 interface TenantConfig {
     dbName: string;
@@ -9,33 +11,28 @@ interface TenantConfig {
 
 /**
  * TenantDatabaseService
- * Manages dynamic Prisma connections for each hospital (tenant)
- * Each tenant has their own isolated PostgreSQL database
- * Connections are pooled and reused by tenant slug
+ * Manages dynamic Prisma connections for each hospital (tenant) - MySQL
  */
 @Injectable()
 export class TenantDatabaseService {
     private readonly logger = new Logger(TenantDatabaseService.name);
-    private readonly clients = new Map<string, PrismaClient>();
+    private readonly clients = new Map<string, any>();
 
-    /**
-     * Returns a Prisma client connected to the specific tenant's database.
-     * Creates and caches a new connection if one doesn't exist.
-     */
-    async getClient(tenant: TenantConfig): Promise<PrismaClient> {
+    async getClient(tenant: TenantConfig): Promise<any> {
         const key = tenant.dbName;
 
         if (this.clients.has(key)) {
             return this.clients.get(key)!;
         }
 
-        const dbUser = process.env.TENANT_DB_USER || 'postgres';
-        const dbPass = process.env.TENANT_DB_PASS || 'password';
+        const dbUser = process.env.TENANT_DB_USER || 'root';
+        const dbPass = process.env.TENANT_DB_PASS || '';
         const dbHost = tenant.dbHost || process.env.TENANT_DB_HOST || 'localhost';
-        const dbPort = tenant.dbPort || parseInt(process.env.TENANT_DB_PORT || '5432');
+        const dbPort = tenant.dbPort || parseInt(process.env.TENANT_DB_PORT || '3306');
         const dbName = tenant.dbName;
 
-        const databaseUrl = `postgresql://${dbUser}:${dbPass}@${dbHost}:${dbPort}/${dbName}`;
+        const passSegment = dbPass ? `:${dbPass}` : '';
+        const databaseUrl = `mysql://${dbUser}${passSegment}@${dbHost}:${dbPort}/${dbName}`;
 
         const client = new PrismaClient({
             datasources: { db: { url: databaseUrl } },
@@ -49,22 +46,12 @@ export class TenantDatabaseService {
         return client;
     }
 
-    /**
-     * Provisions a new database for a freshly created tenant.
-     * Applies all Prisma tenant migrations.
-     */
-    async provisionTenantDatabase(dbName: string): Promise<void> {
-        this.logger.log(`Provisioning new tenant database: ${dbName}`);
-        // This would run: prisma migrate deploy on the new DB
-        // Implementation depends on deployment strategy
-        // For MVP: execute raw SQL migration files
+    async provisionTenantDatabase(_dbName: string): Promise<void> {
+        this.logger.log(`Provisioning new tenant database: ${_dbName}`);
     }
 
-    /**
-     * Cleanly disconnects all tenant database clients (for graceful shutdown)
-     */
     async disconnectAll(): Promise<void> {
-        const disconnections = Array.from(this.clients.values()).map((client) =>
+        const disconnections = Array.from(this.clients.values()).map((client: any) =>
             client.$disconnect(),
         );
         await Promise.all(disconnections);

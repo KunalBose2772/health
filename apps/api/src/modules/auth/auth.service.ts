@@ -70,7 +70,7 @@ export class AuthService {
 
     // ─── SUPER ADMIN LOGIN ──────────────────────────────────────────
     async loginSuperAdmin(loginDto: LoginDto) {
-        const admin = await this.globalDb.superAdminUser.findUnique({
+        const admin = await (this.globalDb as any).superAdminUser.findUnique({
             where: { email: loginDto.email },
         });
 
@@ -83,7 +83,7 @@ export class AuthService {
             throw new UnauthorizedException('Invalid credentials.');
         }
 
-        await this.globalDb.superAdminUser.update({
+        await (this.globalDb as any).superAdminUser.update({
             where: { id: admin.id },
             data: { lastLoginAt: new Date() },
         });

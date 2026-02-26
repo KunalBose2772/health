@@ -1,10 +1,11 @@
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore
+import { PrismaClient } from '../../../../packages/database/generated/global-client';
 
 /**
  * GlobalDatabaseService
  * Connects to the SaaS core database (globalwebify_core)
- * Contains: tenants, plans, subscriptions, super_admin_users, etc.
  */
 @Injectable()
 export class GlobalDatabaseService extends PrismaClient implements OnModuleInit, OnModuleDestroy {

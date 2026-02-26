@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { authApi } from '../../lib/api';
+import { DatabaseZap, ShieldCheck, FileText, BrainCircuit, Hospital, ShieldAlert } from 'lucide-react';
 
 export default function LoginPage() {
     const router = useRouter();
@@ -67,14 +68,15 @@ export default function LoginPage() {
 
                     {/* Features highlight */}
                     <div className="space-y-3 text-left">
-                        {[
-                            '🏥 Multi-tenant, database-isolated',
-                            '🔐 Enterprise-grade secured',
-                            '📋 EMR & Billing compliant',
-                            '🤖 AI-ready architecture'
-                        ].map((f) => (
-                            <div key={f} className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-2.5 text-slate-300 text-sm">
-                                <span>{f}</span>
+                        {([
+                            { Icon: DatabaseZap, text: 'Multi-tenant, database-isolated' },
+                            { Icon: ShieldCheck, text: 'Enterprise-grade security' },
+                            { Icon: FileText, text: 'EMR & Billing compliant' },
+                            { Icon: BrainCircuit, text: 'AI-ready architecture' },
+                        ] as const).map(({ Icon, text }) => (
+                            <div key={text} className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-2.5 text-slate-300 text-sm">
+                                <Icon size={16} className="text-blue-300 shrink-0" />
+                                <span>{text}</span>
                             </div>
                         ))}
                     </div>
@@ -97,21 +99,21 @@ export default function LoginPage() {
                         <div className="flex rounded-xl bg-slate-100 p-1 mb-6">
                             <button
                                 onClick={() => setMode('hospital')}
-                                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${mode === 'hospital'
+                                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${mode === 'hospital'
                                     ? 'bg-white shadow text-blue-700'
                                     : 'text-slate-500 hover:text-slate-700'
                                     }`}
                             >
-                                🏥 Hospital Login
+                                <Hospital size={14} /> Hospital Login
                             </button>
                             <button
                                 onClick={() => setMode('superadmin')}
-                                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${mode === 'superadmin'
+                                className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-1.5 ${mode === 'superadmin'
                                     ? 'bg-white shadow text-blue-700'
                                     : 'text-slate-500 hover:text-slate-700'
                                     }`}
                             >
-                                🔐 Super Admin
+                                <ShieldAlert size={14} /> Super Admin
                             </button>
                         </div>
 

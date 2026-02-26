@@ -1,11 +1,39 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import {
+    Users, CalendarDays, Stethoscope, BedDouble, FlaskConical, Pill,
+    CreditCard, UserCog, BarChart3, Globe, ShieldCheck, BrainCircuit,
+    CheckCircle2, ClipboardList, Activity
+} from 'lucide-react';
 
 export const metadata: Metadata = {
-    title: 'Global Webify HMS – Pan-India SaaS Hospital Management System',
+    title: 'Nexora HMS – Scalable Hospital Management System',
     description:
-        "India's most scalable, secure, and modular Hospital ERP platform. Multi-tenant, AI-ready, GST-compliant. Built for Indian hospitals.",
+        "Nexora HMS — scalable, secure, and modular Hospital ERP platform. Multi-tenant, AI-ready, and EMR-compliant.",
 };
+
+const modules = [
+    { Icon: Users, title: 'Patient Management (EMR)', desc: 'Unique IDs, SOAP notes, ICD-10, allergies, digital signatures, file uploads' },
+    { Icon: CalendarDays, title: 'Appointment & Queue', desc: 'Doctor calendar, token system, online booking, SMS/WhatsApp reminders' },
+    { Icon: Stethoscope, title: 'OPD Management', desc: 'Consultation workflow, prescriptions, lab requests, follow-up scheduling' },
+    { Icon: BedDouble, title: 'IPD Management', desc: 'Bed allocation, ward management, nursing notes, discharge summaries' },
+    { Icon: FlaskConical, title: 'Laboratory', desc: 'Sample tracking, barcode support, PDF reports, auto reference range detection' },
+    { Icon: Pill, title: 'Pharmacy', desc: 'Inventory, batch management, expiry alerts, billing' },
+    { Icon: CreditCard, title: 'Billing & Finance', desc: 'OPD/IPD billing, insurance, payment gateway, GST invoices, financial reports' },
+    { Icon: UserCog, title: 'HR & Staff', desc: 'RBAC, attendance, shift scheduling, payroll, performance tracking' },
+    { Icon: BarChart3, title: 'Reports & Analytics', desc: 'Revenue trends, bed occupancy, doctor performance, department analytics' },
+    { Icon: Globe, title: 'CMS Landing Builder', desc: 'Per-hospital website: custom colors, logo, SEO, appointment form, gallery' },
+    { Icon: ShieldCheck, title: 'Super Admin Panel', desc: 'Tenant wizard, subscription management, feature flags, usage monitoring' },
+    { Icon: BrainCircuit, title: 'AI Ready', desc: 'Architecture prepared for diagnosis assist, report summarization (Phase 3)' },
+];
+
+const trustSignals = [
+    '99.9% Uptime SLA',
+    'GST Invoice Generation',
+    'ICD-10 Coding',
+    'DPDP Compliant',
+    'Payment Gateway Integrated',
+];
 
 export default function HomePage() {
     return (
@@ -37,8 +65,8 @@ export default function HomePage() {
             <section className="pt-40 pb-24 px-6 text-center">
                 <div className="max-w-4xl mx-auto">
                     <div className="inline-flex items-center gap-2 bg-blue-500/20 border border-blue-400/30 rounded-full px-4 py-1.5 text-sm text-blue-300 mb-8">
-                        <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-                        Now serving 500+ hospitals across India
+                        <Activity size={14} />
+                        Now serving 500+ hospitals
                     </div>
 
                     <h1 className="text-5xl md:text-7xl font-bold leading-tight mb-6">
@@ -47,7 +75,7 @@ export default function HomePage() {
                     </h1>
 
                     <p className="text-xl text-slate-300 mb-10 leading-relaxed max-w-2xl mx-auto">
-                        Pan-India SaaS HMS built for multi-speciality hospitals. AI-ready, GST-compliant,
+                        SaaS HMS built for multi-speciality hospitals. AI-ready, compliant,
                         true database isolation, and a beautiful per-hospital landing page — included.
                     </p>
 
@@ -62,8 +90,11 @@ export default function HomePage() {
 
                     {/* Trust signals */}
                     <div className="flex flex-wrap justify-center gap-6 mt-16 text-sm text-slate-400">
-                        {['✓ 99.9% Uptime SLA', '✓ GST Invoice Generation', '✓ ICD-10 Coding', '✓ DPDP Compliant', '✓ Razorpay Integrated'].map((t) => (
-                            <span key={t} className="flex items-center gap-1">{t}</span>
+                        {trustSignals.map((t) => (
+                            <span key={t} className="flex items-center gap-1.5">
+                                <CheckCircle2 size={14} className="text-blue-400" />
+                                {t}
+                            </span>
                         ))}
                     </div>
                 </div>
@@ -93,26 +124,15 @@ export default function HomePage() {
                         Everything Your Hospital Needs
                     </h2>
                     <p className="text-center text-slate-400 mb-16 max-w-2xl mx-auto">
-                        11 integrated modules covering every clinical and administrative workflow
+                        12 integrated modules covering every clinical and administrative workflow
                     </p>
 
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {[
-                            { icon: '👥', title: 'Patient Management (EMR)', desc: 'Unique IDs, SOAP notes, ICD-10, allergies, digital signatures, file uploads' },
-                            { icon: '📅', title: 'Appointment & Queue', desc: 'Doctor calendar, token system, online booking, SMS/WhatsApp reminders' },
-                            { icon: '🏥', title: 'OPD Management', desc: 'Consultation workflow, prescriptions, lab requests, follow-up scheduling' },
-                            { icon: '🛏️', title: 'IPD Management', desc: 'Bed allocation, ward management, nursing notes, discharge summaries' },
-                            { icon: '🧪', title: 'Laboratory', desc: 'Sample tracking, barcode support, PDF reports, auto reference range detection' },
-                            { icon: '💊', title: 'Pharmacy', desc: 'Inventory, batch management, expiry alerts, GST-compliant billing' },
-                            { icon: '💰', title: 'Billing & Finance', desc: 'OPD/IPD billing, insurance, Razorpay, GST invoices, financial reports' },
-                            { icon: '👔', title: 'HR & Staff', desc: 'RBAC, attendance, shift scheduling, payroll, performance tracking' },
-                            { icon: '📊', title: 'Reports & Analytics', desc: 'Revenue trends, bed occupancy, doctor performance, department analytics' },
-                            { icon: '🌐', title: 'CMS Landing Builder', desc: 'Per-hospital website: custom colors, logo, SEO, appointment form, gallery' },
-                            { icon: '🔐', title: 'Super Admin Panel', desc: 'Tenant wizard, subscription management, feature flags, usage monitoring' },
-                            { icon: '🤖', title: 'AI Ready', desc: 'Architecture prepared for diagnosis assist, report summarization (Phase 3)' },
-                        ].map((m) => (
+                        {modules.map((m) => (
                             <div key={m.title} className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 hover:border-blue-400/40 transition-all group">
-                                <div className="text-3xl mb-3">{m.icon}</div>
+                                <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
+                                    <m.Icon size={20} className="text-blue-400 group-hover:text-blue-300 transition-colors" />
+                                </div>
                                 <h3 className="font-semibold text-white mb-2 group-hover:text-blue-300 transition-colors">{m.title}</h3>
                                 <p className="text-slate-400 text-sm leading-relaxed">{m.desc}</p>
                             </div>
@@ -133,12 +153,12 @@ export default function HomePage() {
                                 name: 'Starter', price: '₹2,999', period: '/month',
                                 color: 'border-slate-600',
                                 badge: null,
-                                features: ['10 Staff Users', '1,000 Patients/mo', '1 Branch', 'OPD + Pharmacy', 'Billing & GST', 'CMS Landing Page', 'Email Support'],
+                                features: ['10 Staff Users', '1,000 Patients/mo', '1 Branch', 'OPD + Pharmacy', 'Billing', 'CMS Landing Page', 'Email Support'],
                             },
                             {
                                 name: 'Pro', price: '₹7,999', period: '/month',
                                 color: 'border-blue-500',
-                                badge: '⭐ Most Popular',
+                                badge: 'Most Popular',
                                 features: ['50 Staff Users', '10,000 Patients/mo', '3 Branches', 'Everything in Starter', 'IPD + Lab', 'HR Module', 'Advanced Analytics', 'Custom Domain', '2FA Security', 'Priority Support'],
                             },
                             {
@@ -160,7 +180,7 @@ export default function HomePage() {
                                 <ul className="space-y-2.5 mb-8">
                                     {p.features.map((f) => (
                                         <li key={f} className="flex items-center gap-2 text-sm text-slate-300">
-                                            <span className="text-green-400">✓</span> {f}
+                                            <CheckCircle2 size={14} className="text-green-400 shrink-0" /> {f}
                                         </li>
                                     ))}
                                 </ul>
@@ -175,8 +195,11 @@ export default function HomePage() {
 
             {/* ── Footer ─────────────────────────────────────────────── */}
             <footer className="py-12 px-6 text-center text-slate-500 text-sm">
-                <p className="mb-2">© 2026 Global Webify Healthcare ERP Cloud. All rights reserved.</p>
-                <p>Made with ❤️ for Indian Healthcare | <a href="mailto:support@globalwebify.com" className="text-blue-400 hover:text-blue-300">support@globalwebify.com</a></p>
+                <div className="flex justify-center mb-4">
+                    <img src="/logo.png" alt="Nexora" className="h-9 object-contain opacity-60" />
+                </div>
+                <p className="mb-2">© 2026 Nexora HMS. All rights reserved.</p>
+                <p>Powered by Global Webify | <a href="mailto:support@globalwebify.com" className="text-blue-400 hover:text-blue-300">support@globalwebify.com</a></p>
             </footer>
         </main>
     );

@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import {
+    LayoutDashboard, Users, CalendarDays, Stethoscope, BedDouble,
+    FlaskConical, Pill, CreditCard, BarChart3, UserCog, Building2,
+    Globe, Settings, LogOut, ChevronRight
+} from 'lucide-react';
 
 interface SidebarProps {
     tenant: string;
@@ -12,34 +16,34 @@ const navItems = [
     {
         group: 'OVERVIEW',
         items: [
-            { label: 'Dashboard', icon: '🏠', path: 'dashboard' },
+            { label: 'Dashboard', icon: LayoutDashboard, path: 'dashboard' },
         ],
     },
     {
         group: 'CLINICAL',
         items: [
-            { label: 'Patients', icon: '👥', path: 'patients' },
-            { label: 'Appointments', icon: '📅', path: 'appointments' },
-            { label: 'OPD', icon: '🩺', path: 'opd' },
-            { label: 'IPD', icon: '🛏️', path: 'ipd' },
-            { label: 'Laboratory', icon: '🧪', path: 'laboratory' },
-            { label: 'Pharmacy', icon: '💊', path: 'pharmacy' },
+            { label: 'Patients', icon: Users, path: 'patients' },
+            { label: 'Appointments', icon: CalendarDays, path: 'appointments' },
+            { label: 'OPD', icon: Stethoscope, path: 'opd' },
+            { label: 'IPD', icon: BedDouble, path: 'ipd' },
+            { label: 'Laboratory', icon: FlaskConical, path: 'laboratory' },
+            { label: 'Pharmacy', icon: Pill, path: 'pharmacy' },
         ],
     },
     {
         group: 'FINANCE',
         items: [
-            { label: 'Billing', icon: '💰', path: 'billing' },
-            { label: 'Reports', icon: '📊', path: 'reports' },
+            { label: 'Billing', icon: CreditCard, path: 'billing' },
+            { label: 'Reports', icon: BarChart3, path: 'reports' },
         ],
     },
     {
         group: 'ADMIN',
         items: [
-            { label: 'HR & Staff', icon: '👔', path: 'hr' },
-            { label: 'Departments', icon: '🏢', path: 'departments' },
-            { label: 'CMS', icon: '🌐', path: 'cms' },
-            { label: 'Settings', icon: '⚙️', path: 'settings' },
+            { label: 'HR & Staff', icon: UserCog, path: 'hr' },
+            { label: 'Departments', icon: Building2, path: 'departments' },
+            { label: 'CMS', icon: Globe, path: 'cms' },
+            { label: 'Settings', icon: Settings, path: 'settings' },
         ],
     },
 ];
@@ -55,12 +59,10 @@ export function Sidebar({ tenant }: SidebarProps) {
             {/* Logo */}
             <div className="px-5 py-5 border-b border-white/10">
                 <Link href={`/${tenant}/dashboard`} className="flex items-center gap-3 group">
-                    <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-blue-500/30">
-                        GW
-                    </div>
+                    <img src="/logo.png" alt="Nexora" className="h-8 w-auto object-contain" />
                     <div>
-                        <div className="text-white font-bold text-sm leading-tight">Global Webify</div>
-                        <div className="text-slate-400 text-xs">{tenant} · HMS</div>
+                        <div className="text-white font-bold text-sm leading-tight">Nexora HMS</div>
+                        <div className="text-slate-400 text-xs">{tenant}</div>
                     </div>
                 </Link>
             </div>
@@ -75,21 +77,20 @@ export function Sidebar({ tenant }: SidebarProps) {
                         {section.items.map((item) => {
                             const href = `/${tenant}/${item.path}`;
                             const isActive = pathname.startsWith(href);
+                            const Icon = item.icon;
                             return (
                                 <Link
                                     key={item.path}
                                     href={href}
                                     className={`flex items-center gap-3 mx-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 mb-0.5 group ${isActive
-                                            ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
-                                            : 'text-slate-400 hover:text-white hover:bg-white/10'
+                                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
+                                        : 'text-slate-400 hover:text-white hover:bg-white/10'
                                         }`}
                                 >
-                                    <span className={`text-base transition-transform group-hover:scale-110 ${isActive ? '' : ''}`}>
-                                        {item.icon}
-                                    </span>
+                                    <Icon size={16} className="shrink-0" />
                                     {item.label}
                                     {isActive && (
-                                        <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white/60"></span>
+                                        <ChevronRight size={12} className="ml-auto opacity-60" />
                                     )}
                                 </Link>
                             );
@@ -101,21 +102,21 @@ export function Sidebar({ tenant }: SidebarProps) {
             {/* Bottom User Section */}
             <div className="border-t border-white/10 p-4">
                 <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold shrink-0">
                         A
                     </div>
                     <div className="flex-1 min-w-0">
                         <div className="text-white text-sm font-medium truncate">Admin User</div>
                         <div className="text-slate-400 text-xs truncate">admin@hospital.com</div>
                     </div>
-                    <button className="text-slate-500 hover:text-red-400 transition-colors text-xs" title="Logout">
-                        🚪
+                    <button className="text-slate-500 hover:text-red-400 transition-colors" title="Logout">
+                        <LogOut size={15} />
                     </button>
                 </div>
 
                 {/* System status */}
                 <div className="mt-2 flex items-center gap-2 px-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span className="text-xs text-slate-500">System Online</span>
                 </div>
             </div>

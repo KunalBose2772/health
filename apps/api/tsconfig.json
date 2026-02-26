@@ -21,6 +21,12 @@
         "paths": {
             "@/*": [
                 "./src/*"
+            ],
+            "@prisma/global-client": [
+                "../../node_modules/@prisma/global-client"
+            ],
+            "@prisma/tenant-client": [
+                "../../node_modules/@prisma/tenant-client"
             ]
         }
     },

@@ -1,12 +1,18 @@
 import type { Metadata } from 'next';
+import {
+    IndianRupee, CalendarDays, BedDouble, FlaskConical,
+    TrendingUp, TrendingDown, BarChart2, UserPlus,
+    FileText, Pill, TestTube, BedSingle, AlertTriangle, AlertCircle
+} from 'lucide-react';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
 interface DashboardPageProps {
-    params: { tenant: string };
+    params: Promise<{ tenant: string }>;
 }
 
-export default function DashboardPage({ params }: DashboardPageProps) {
+export default async function DashboardPage({ params }: DashboardPageProps) {
+    const { tenant } = await params;
     const today = new Date().toLocaleDateString('en-IN', {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
     });
@@ -16,15 +22,15 @@ export default function DashboardPage({ params }: DashboardPageProps) {
             {/* Header */}
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900">Good Morning, Dr. Admin 👋</h1>
+                    <h1 className="text-2xl font-bold text-slate-900">Good Morning, Dr. Admin</h1>
                     <p className="text-slate-500 text-sm mt-1">{today}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <button className="btn btn-secondary text-sm">
-                        <span>📊</span> Daily Report
+                    <button className="btn btn-secondary text-sm flex items-center gap-2">
+                        <BarChart2 size={15} /> Daily Report
                     </button>
-                    <button className="btn btn-primary text-sm">
-                        <span>+</span> New Patient
+                    <button className="btn btn-primary text-sm flex items-center gap-2">
+                        <UserPlus size={15} /> New Patient
                     </button>
                 </div>
             </div>
@@ -37,49 +43,55 @@ export default function DashboardPage({ params }: DashboardPageProps) {
                         value: '₹1,24,500',
                         change: '+12.5%',
                         trend: 'up',
-                        icon: '💰',
+                        Icon: IndianRupee,
                         color: 'from-blue-500 to-blue-600',
                         bgLight: 'bg-blue-50',
+                        iconColor: 'text-blue-600',
                     },
                     {
                         label: 'Appointments Today',
                         value: '68',
                         change: '+8.2%',
                         trend: 'up',
-                        icon: '📅',
+                        Icon: CalendarDays,
                         color: 'from-emerald-500 to-emerald-600',
                         bgLight: 'bg-emerald-50',
+                        iconColor: 'text-emerald-600',
                     },
                     {
                         label: 'Bed Occupancy',
                         value: '74%',
                         change: '37/50 beds',
                         trend: 'neutral',
-                        icon: '🛏️',
+                        Icon: BedDouble,
                         color: 'from-amber-500 to-amber-600',
                         bgLight: 'bg-amber-50',
+                        iconColor: 'text-amber-600',
                     },
                     {
                         label: 'Lab Pending',
                         value: '12',
                         change: 'Reports due',
                         trend: 'warn',
-                        icon: '🧪',
+                        Icon: FlaskConical,
                         color: 'from-red-500 to-red-600',
                         bgLight: 'bg-red-50',
+                        iconColor: 'text-red-600',
                     },
                 ].map((stat) => (
                     <div key={stat.label} className="stat-card group cursor-pointer">
                         <div className="flex items-start justify-between mb-4">
-                            <div className={`w-10 h-10 ${stat.bgLight} rounded-xl flex items-center justify-center text-xl`}>
-                                {stat.icon}
+                            <div className={`w-10 h-10 ${stat.bgLight} rounded-xl flex items-center justify-center`}>
+                                <stat.Icon size={20} className={stat.iconColor} />
                             </div>
-                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${stat.trend === 'up'
-                                    ? 'text-emerald-700 bg-emerald-100'
-                                    : stat.trend === 'warn'
-                                        ? 'text-red-700 bg-red-100'
-                                        : 'text-slate-600 bg-slate-100'
+                            <span className={`text-xs font-medium px-2 py-0.5 rounded-full flex items-center gap-1 ${stat.trend === 'up'
+                                ? 'text-emerald-700 bg-emerald-100'
+                                : stat.trend === 'warn'
+                                    ? 'text-red-700 bg-red-100'
+                                    : 'text-slate-600 bg-slate-100'
                                 }`}>
+                                {stat.trend === 'up' && <TrendingUp size={11} />}
+                                {stat.trend === 'down' && <TrendingDown size={11} />}
                                 {stat.change}
                             </span>
                         </div>
@@ -104,10 +116,9 @@ export default function DashboardPage({ params }: DashboardPageProps) {
                             <option>This Year</option>
                         </select>
                     </div>
-                    {/* Chart would be rendered by ApexCharts in real implementation */}
                     <div className="h-52 bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl flex items-center justify-center border border-dashed border-blue-200">
                         <div className="text-center">
-                            <div className="text-4xl mb-2">📈</div>
+                            <BarChart2 size={40} className="text-blue-300 mx-auto mb-2" />
                             <p className="text-slate-400 text-sm">Revenue chart (ApexCharts)</p>
                             <p className="text-slate-300 text-xs">Rendered client-side</p>
                         </div>
@@ -148,7 +159,7 @@ export default function DashboardPage({ params }: DashboardPageProps) {
                 <div className="hms-card">
                     <div className="p-6 pb-0 flex items-center justify-between">
                         <h2 className="font-semibold text-slate-800">Today&apos;s Appointments</h2>
-                        <a href={`/${params.tenant}/appointments`} className="text-xs text-blue-600 hover:text-blue-800 font-medium">View All →</a>
+                        <a href={`/${tenant}/appointments`} className="text-xs text-blue-600 hover:text-blue-800 font-medium">View All →</a>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="hms-table mt-4">
@@ -186,19 +197,19 @@ export default function DashboardPage({ params }: DashboardPageProps) {
                     <h2 className="font-semibold text-slate-800 mb-4">Quick Actions</h2>
                     <div className="grid grid-cols-2 gap-3">
                         {[
-                            { label: 'Register Patient', icon: '👤', href: `/${params.tenant}/patients/new`, color: 'bg-blue-50 hover:bg-blue-100 text-blue-700' },
-                            { label: 'New Appointment', icon: '📅', href: `/${params.tenant}/appointments`, color: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700' },
-                            { label: 'Create Invoice', icon: '🧾', href: `/${params.tenant}/billing`, color: 'bg-amber-50 hover:bg-amber-100 text-amber-700' },
-                            { label: 'Issue Medicine', icon: '💊', href: `/${params.tenant}/pharmacy`, color: 'bg-purple-50 hover:bg-purple-100 text-purple-700' },
-                            { label: 'Lab Order', icon: '🧪', href: `/${params.tenant}/laboratory`, color: 'bg-cyan-50 hover:bg-cyan-100 text-cyan-700' },
-                            { label: 'Admit Patient', icon: '🛏️', href: `/${params.tenant}/ipd`, color: 'bg-red-50 hover:bg-red-100 text-red-700' },
+                            { label: 'Register Patient', Icon: UserPlus, href: `/${tenant}/patients/new`, color: 'bg-blue-50 hover:bg-blue-100 text-blue-700' },
+                            { label: 'New Appointment', Icon: CalendarDays, href: `/${tenant}/appointments`, color: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700' },
+                            { label: 'Create Invoice', Icon: FileText, href: `/${tenant}/billing`, color: 'bg-amber-50 hover:bg-amber-100 text-amber-700' },
+                            { label: 'Issue Medicine', Icon: Pill, href: `/${tenant}/pharmacy`, color: 'bg-purple-50 hover:bg-purple-100 text-purple-700' },
+                            { label: 'Lab Order', Icon: TestTube, href: `/${tenant}/laboratory`, color: 'bg-cyan-50 hover:bg-cyan-100 text-cyan-700' },
+                            { label: 'Admit Patient', Icon: BedSingle, href: `/${tenant}/ipd`, color: 'bg-red-50 hover:bg-red-100 text-red-700' },
                         ].map((qa) => (
                             <a
                                 key={qa.label}
                                 href={qa.href}
                                 className={`${qa.color} rounded-xl p-4 flex items-center gap-3 transition-colors font-medium text-sm`}
                             >
-                                <span className="text-xl">{qa.icon}</span>
+                                <qa.Icon size={18} className="shrink-0" />
                                 {qa.label}
                             </a>
                         ))}
@@ -207,14 +218,14 @@ export default function DashboardPage({ params }: DashboardPageProps) {
                     {/* Alerts */}
                     <div className="mt-4 space-y-2">
                         <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                            <span className="text-amber-500 text-sm mt-0.5">⚠️</span>
+                            <AlertTriangle size={15} className="text-amber-500 mt-0.5 shrink-0" />
                             <div>
                                 <p className="text-xs font-semibold text-amber-800">Low Stock Alert</p>
                                 <p className="text-xs text-amber-600">Paracetamol 500mg — only 20 tablets remaining</p>
                             </div>
                         </div>
                         <div className="flex items-start gap-3 bg-red-50 border border-red-200 rounded-lg p-3">
-                            <span className="text-red-500 text-sm mt-0.5">🚨</span>
+                            <AlertCircle size={15} className="text-red-500 mt-0.5 shrink-0" />
                             <div>
                                 <p className="text-xs font-semibold text-red-800">Expiry Warning</p>
                                 <p className="text-xs text-red-600">3 medicine batches expire within 30 days</p>
@@ -228,7 +239,7 @@ export default function DashboardPage({ params }: DashboardPageProps) {
             <div className="hms-card p-6">
                 <div className="flex items-center justify-between mb-4">
                     <h2 className="font-semibold text-slate-800">Doctor Availability — Today</h2>
-                    <a href={`/${params.tenant}/hr/staff`} className="text-xs text-blue-600 hover:text-blue-800 font-medium">Manage Staff →</a>
+                    <a href={`/${tenant}/hr/staff`} className="text-xs text-blue-600 hover:text-blue-800 font-medium">Manage Staff →</a>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                     {[

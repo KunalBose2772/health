@@ -1,13 +1,15 @@
-import { PrismaClient as GlobalClient } from '@prisma/global-client';
-import { PrismaClient as TenantClient } from '@prisma/tenant-client';
-import crypto from 'crypto';
+import { PrismaClient as GlobalClient } from '../generated/global-client/index.js';
+import { PrismaClient as TenantClient } from '../generated/tenant-client/index.js';
 
-// In a real app we would use bcrypt, but for seed we can use a hardcoded hash or simple crypto hash
-// Providing an actual argon2id hash of 'password123' so backend auth works
+// Argon2id hash of 'password123' (generated with: argon2.hash('password123', { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 4 }))
 const mockPasswordHash = '$argon2id$v=19$m=65536,t=3,p=4$yOj9C4KkoyF1VjRLdIJpeQ$H7X/xNHM1R7utGNfZJCff1sr4jiC3RiCqqOxKGgJ5sI';
 
-const globalDb = new GlobalClient();
-const tenantDb = new TenantClient();
+const globalDb = new GlobalClient({
+    datasources: { db: { url: process.env.DATABASE_URL || 'mysql://root:@localhost:3306/globalwebify_core' } }
+});
+const tenantDb = new TenantClient({
+    datasources: { db: { url: process.env.TENANT_DATABASE_URL || 'mysql://root:@localhost:3306/tenant_demo' } }
+});
 
 async function main() {
     console.log('Seeding Global DB...');
@@ -26,8 +28,8 @@ async function main() {
         }
     });
 
-    // Create Tenant
-    const tenant = await globalDb.tenant.upsert({
+    // Create Tenant - use MySQL port 3306
+    await globalDb.tenant.upsert({
         where: { slug: 'demo-hospital' },
         update: {},
         create: {
@@ -36,7 +38,7 @@ async function main() {
             domain: 'demo.globalwebify.com',
             dbName: 'tenant_demo',
             dbHost: 'localhost',
-            dbPort: 5432,
+            dbPort: 3306,
             planId: proPlan.id,
             status: 'ACTIVE'
         }
@@ -45,7 +47,7 @@ async function main() {
     // Create Super Admin
     await globalDb.superAdminUser.upsert({
         where: { email: 'superadmin@globalwebify.com' },
-        update: {},
+        update: { passwordHash: mockPasswordHash },
         create: {
             name: 'Super Admin',
             email: 'superadmin@globalwebify.com',
@@ -82,10 +84,10 @@ async function main() {
         create: { name: 'Cardiology', code: 'CARDIO' }
     });
 
-    // Users
+    // Admin User
     await tenantDb.user.upsert({
         where: { email: 'admin@demohospital.com' },
-        update: {},
+        update: { passwordHash: mockPasswordHash },
         create: {
             employeeId: 'EMP-001',
             name: 'Tenant Admin',
@@ -95,9 +97,10 @@ async function main() {
         }
     });
 
+    // Doctor User
     await tenantDb.user.upsert({
         where: { email: 'doctor@demohospital.com' },
-        update: {},
+        update: { passwordHash: mockPasswordHash },
         create: {
             employeeId: 'DOC-001',
             name: 'Dr. John Doe',
@@ -111,9 +114,10 @@ async function main() {
         }
     });
 
+    // Nurse User
     await tenantDb.user.upsert({
         where: { email: 'nurse@demohospital.com' },
-        update: {},
+        update: { passwordHash: mockPasswordHash },
         create: {
             employeeId: 'NRS-001',
             name: 'Nurse Jane Smith',
@@ -139,7 +143,14 @@ async function main() {
         }
     });
 
-    console.log('Seed complete! Use password "password123" (if matched with your backend auth logic) for logging in.');
+    console.log('\n✅ Seed complete!');
+    console.log('\nDemo Credentials (password: password123)');
+    console.log('==========================================');
+    console.log('🔐 Super Admin:  superadmin@globalwebify.com  /  password123');
+    console.log('🏥 Hospital Code: demo-hospital');
+    console.log('👤 Admin:         admin@demohospital.com      /  password123');
+    console.log('👨‍⚕️ Doctor:        doctor@demohospital.com     /  password123');
+    console.log('👩‍⚕️ Nurse:         nurse@demohospital.com     /  password123');
 }
 
 main()
