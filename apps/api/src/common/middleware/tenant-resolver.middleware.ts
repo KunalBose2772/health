@@ -45,7 +45,7 @@ export class TenantResolverMiddleware implements NestMiddleware {
         }
 
         // Look up tenant in global database
-        const tenant = await this.globalDb.tenant.findUnique({
+        const tenant = await (this.globalDb as any).tenant.findUnique({
             where: { slug },
             select: {
                 id: true,

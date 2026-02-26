@@ -18,12 +18,12 @@ export class GlobalDatabaseService extends PrismaClient implements OnModuleInit,
     }
 
     async onModuleInit() {
-        await this.$connect();
+        await (this as any).$connect();
         this.logger.log('✅ Connected to Global Database (globalwebify_core)');
     }
 
     async onModuleDestroy() {
-        await this.$disconnect();
+        await (this as any).$disconnect();
         this.logger.log('Disconnected from Global Database');
     }
 }
