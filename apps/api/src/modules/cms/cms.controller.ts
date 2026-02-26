@@ -1,0 +1,1 @@
+import { Controller } from '@nestjs/common'; import { ApiTags } from '@nestjs/swagger'; import { CmsService } from './cms.service'; @ApiTags('Cms') @Controller('cms') export class CmsController { constructor(private readonly service: CmsService) {} }

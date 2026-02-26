@@ -1,0 +1,1 @@
+import { Injectable } from '@nestjs/common'; import { TenantDatabaseService } from '../../database/tenant-database.service'; @Injectable() export class SuperAdminService { constructor(private readonly tenantDb: TenantDatabaseService) {} }

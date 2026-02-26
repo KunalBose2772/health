@@ -1,0 +1,27 @@
+{
+    "name": "globalwebify-hms",
+    "private": true,
+    "workspaces": [
+        "apps/*",
+        "packages/*"
+    ],
+    "scripts": {
+        "dev": "turbo run dev",
+        "build": "turbo run build",
+        "lint": "turbo run lint",
+        "test": "turbo run test",
+        "db:generate": "turbo run db:generate",
+        "db:migrate": "turbo run db:migrate",
+        "db:studio": "cd packages/database && npx prisma studio"
+    },
+    "devDependencies": {
+        "turbo": "^2.3.3",
+        "prettier": "^3.4.2",
+        "typescript": "^5.7.3"
+    },
+    "engines": {
+        "node": ">=20.0.0",
+        "npm": ">=10.0.0"
+    },
+    "packageManager": "npm@10.8.2"
+}

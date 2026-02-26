@@ -1,0 +1,1 @@
+import { Controller } from '@nestjs/common'; import { ApiTags } from '@nestjs/swagger'; import { OpdService } from './opd.service'; @ApiTags('Opd') @Controller('opd') export class OpdController { constructor(private readonly service: OpdService) {} }

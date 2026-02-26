@@ -1,0 +1,758 @@
+// =============================================================
+// TENANT DATABASE SCHEMA (Per Hospital)
+// Database: tenant_{slug} (e.g. tenant_apollo_hospitals)
+// All hospital-specific data is fully isolated here
+// =============================================================
+
+datasource db {
+  provider = "mysql"
+  url      = env("TENANT_DATABASE_URL") // Injected dynamically at runtime
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/tenant-client"
+}
+
+// ─────────────────────────────────────────────
+// ROLES & PERMISSIONS (RBAC)
+// ─────────────────────────────────────────────
+model Role {
+  id           String   @id @default(uuid())
+  name         String   @unique // admin | doctor | nurse | receptionist | pharmacist | lab_tech
+  permissions  Json     @default("[]") // Array of permission strings
+  isSystemRole Boolean  @default(false) @map("is_system_role")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  users User[]
+
+  @@map("roles")
+}
+
+// ─────────────────────────────────────────────
+// DEPARTMENTS
+// ─────────────────────────────────────────────
+model Department {
+  id            String   @id @default(uuid())
+  name          String
+  code          String?  @unique
+  headDoctorId  String?  @map("head_doctor_id")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  users        User[]
+  appointments Appointment[]
+  wards        Ward[]
+
+  @@map("departments")
+}
+
+// ─────────────────────────────────────────────
+// USERS (Staff / Doctors)
+// ─────────────────────────────────────────────
+model User {
+  id                  String   @id @default(uuid())
+  employeeId          String?  @unique @map("employee_id")
+  name                String
+  email               String   @unique
+  phone               String?
+  passwordHash        String   @map("password_hash")
+  roleId              String   @map("role_id")
+  departmentId        String?  @map("department_id")
+  avatarUrl           String?  @map("avatar_url")
+  isActive            Boolean  @default(true) @map("is_active")
+  isDoctor            Boolean  @default(false) @map("is_doctor")
+  specialization      String?
+  qualification       String?  @db.Text
+  registrationNumber  String?  @map("registration_number")
+  consultationFee     Decimal? @map("consultation_fee") @db.Decimal(10, 2)
+  availableDays       Json     @default("[]") @map("available_days")
+  availableSlots      Json     @default("[]") @map("available_slots")
+  lastLoginAt         DateTime? @map("last_login_at")
+  twoFaSecret         String?  @map("two_fa_secret")
+  twoFaEnabled        Boolean  @default(false) @map("two_fa_enabled")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+  deletedAt           DateTime? @map("deleted_at")
+
+  role            Role        @relation(fields: [roleId], references: [id])
+  department      Department? @relation(fields: [departmentId], references: [id])
+  appointments    Appointment[]
+  visits          Visit[]
+  labOrdersOrdered LabOrder[]  @relation("OrderedBy")
+  labReportsReported LabReport[] @relation("ReportedBy")
+  labReportsVerified LabReport[] @relation("VerifiedBy")
+  attendances     Attendance[]
+  invoicesCreated Invoice[]
+
+  @@map("users")
+}
+
+// ─────────────────────────────────────────────
+// PATIENTS (EMR)
+// ─────────────────────────────────────────────
+model Patient {
+  id                    String      @id @default(uuid())
+  patientUid            String      @unique @map("patient_uid") // GW-2026-000001
+  name                  String
+  dob                   DateTime?   @db.Date
+  gender                Gender?
+  bloodGroup            BloodGroup? @map("blood_group")
+  phone                 String
+  email                 String?
+  address               String?     @db.Text
+  city                  String?
+  state                 String?
+  pincode               String?
+  emergencyContactName  String?     @map("emergency_contact_name")
+  emergencyContactPhone String?     @map("emergency_contact_phone")
+  allergies             Json        @default("[]")
+  chronicConditions     Json        @default("[]") @map("chronic_conditions")
+  insuranceProvider     String?     @map("insurance_provider")
+  insuranceNumber       String?     @map("insurance_number")
+  photoUrl              String?     @map("photo_url")
+  consentSigned         Boolean     @default(false) @map("consent_signed")
+  consentSignedAt       DateTime?   @map("consent_signed_at")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+  deletedAt             DateTime?   @map("deleted_at")
+
+  appointments  Appointment[]
+  visits        Visit[]
+  admissions    Admission[]
+  labOrders     LabOrder[]
+  prescriptions Prescription[]
+  invoices      Invoice[]
+  documents     PatientDocument[]
+
+  @@map("patients")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+
+  @@map("gender")
+}
+
+enum BloodGroup {
+  A_POS  @map("A+")
+  A_NEG  @map("A-")
+  B_POS  @map("B+")
+  B_NEG  @map("B-")
+  AB_POS @map("AB+")
+  AB_NEG @map("AB-")
+  O_POS  @map("O+")
+  O_NEG  @map("O-")
+  UNKNOWN
+
+  @@map("blood_group")
+}
+
+// ─────────────────────────────────────────────
+// PATIENT DOCUMENTS
+// ─────────────────────────────────────────────
+model PatientDocument {
+  id          String   @id @default(uuid())
+  patientId   String   @map("patient_id")
+  name        String
+  type        String   // prescription | lab_report | discharge | consent | other
+  fileUrl     String   @map("file_url")
+  mimeType    String   @map("mime_type")
+  sizeBytes   BigInt   @map("size_bytes")
+  uploadedBy  String   @map("uploaded_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("patient_documents")
+}
+
+// ─────────────────────────────────────────────
+// APPOINTMENTS
+// ─────────────────────────────────────────────
+model Appointment {
+  id                  String            @id @default(uuid())
+  appointmentNumber   String?           @unique @map("appointment_number")
+  patientId           String            @map("patient_id")
+  doctorId            String            @map("doctor_id")
+  departmentId        String?           @map("department_id")
+  appointmentDate     DateTime          @db.Date @map("appointment_date")
+  appointmentTime     String            @map("appointment_time") // "09:30"
+  slotDuration        Int               @default(15) @map("slot_duration") // minutes
+  type                AppointmentType   @default(OPD)
+  status              AppointmentStatus @default(SCHEDULED)
+  tokenNumber         Int?              @map("token_number")
+  chiefComplaint      String?           @db.Text @map("chief_complaint")
+  notes               String?           @db.Text
+  reminderSent        Boolean           @default(false) @map("reminder_sent")
+  source              AppointmentSource @default(WALKIN)
+  createdAt           DateTime          @default(now()) @map("created_at")
+  updatedAt           DateTime          @updatedAt @map("updated_at")
+  deletedAt           DateTime?         @map("deleted_at")
+
+  patient    Patient     @relation(fields: [patientId], references: [id])
+  doctor     User        @relation(fields: [doctorId], references: [id])
+  department Department? @relation(fields: [departmentId], references: [id])
+  visit      Visit?
+
+  @@map("appointments")
+}
+
+enum AppointmentType {
+  OPD
+  TELECONSULTATION
+  FOLLOW_UP
+
+  @@map("appointment_type")
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  ARRIVED
+  IN_CONSULTATION
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+
+  @@map("appointment_status")
+}
+
+enum AppointmentSource {
+  ONLINE
+  WALKIN
+  PHONE
+
+  @@map("appointment_source")
+}
+
+// ─────────────────────────────────────────────
+// VISITS (OPD Consultation Records)
+// ─────────────────────────────────────────────
+model Visit {
+  id                    String   @id @default(uuid())
+  appointmentId         String?  @unique @map("appointment_id")
+  patientId             String   @map("patient_id")
+  doctorId              String   @map("doctor_id")
+  visitDate             DateTime @default(now()) @map("visit_date")
+  // SOAP Notes
+  subjective            String?  @db.Text
+  objective             String?  @db.Text
+  assessment            String?  @db.Text
+  plan                  String?  @db.Text
+  // Vitals
+  temperature           Decimal? @db.Decimal(4, 1)
+  bpSystolic            Int?     @map("bp_systolic")
+  bpDiastolic           Int?     @map("bp_diastolic")
+  pulseRate             Int?     @map("pulse_rate")
+  respiratoryRate       Int?     @map("respiratory_rate")
+  oxygenSaturation      Decimal? @map("oxygen_saturation") @db.Decimal(4, 1)
+  weight                Decimal? @db.Decimal(5, 2)
+  height                Decimal? @db.Decimal(5, 2)
+  // Diagnosis
+  icd10Codes            Json     @default("[]") @map("icd10_codes")
+  followUpDate          DateTime? @db.Date @map("follow_up_date")
+  isAdmitted            Boolean  @default(false) @map("is_admitted")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  appointment  Appointment?   @relation(fields: [appointmentId], references: [id])
+  patient      Patient        @relation(fields: [patientId], references: [id])
+  doctor       User           @relation(fields: [doctorId], references: [id])
+  prescriptions Prescription[]
+  labOrders    LabOrder[]
+  invoices     Invoice[]
+
+  @@map("visits")
+}
+
+// ─────────────────────────────────────────────
+// PRESCRIPTIONS
+// ─────────────────────────────────────────────
+model Prescription {
+  id           String   @id @default(uuid())
+  visitId      String   @map("visit_id")
+  patientId    String   @map("patient_id")
+  doctorId     String   @map("doctor_id")
+  medications  Json     // [{name, genericName, dosage, frequency, duration, instructions, quantity}]
+  notes        String?  @db.Text
+  isDispensed  Boolean  @default(false) @map("is_dispensed")
+  dispensedAt  DateTime? @map("dispensed_at")
+  pdfUrl       String?  @map("pdf_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  visit   Visit   @relation(fields: [visitId], references: [id])
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("prescriptions")
+}
+
+// ─────────────────────────────────────────────
+// WARDS
+// ─────────────────────────────────────────────
+model Ward {
+  id           String   @id @default(uuid())
+  name         String
+  type         WardType
+  totalBeds    Int      @map("total_beds")
+  departmentId String?  @map("department_id")
+  floorNumber  Int?     @map("floor_number")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  department Department? @relation(fields: [departmentId], references: [id])
+  beds       Bed[]
+  admissions Admission[]
+
+  @@map("wards")
+}
+
+enum WardType {
+  GENERAL
+  ICU
+  PICU
+  NICU
+  PRIVATE
+  SEMI_PRIVATE
+  ISOLATION
+
+  @@map("ward_type")
+}
+
+// ─────────────────────────────────────────────
+// BEDS
+// ─────────────────────────────────────────────
+model Bed {
+  id                String    @id @default(uuid())
+  bedNumber         String    @map("bed_number")
+  wardId            String    @map("ward_id")
+  status            BedStatus @default(AVAILABLE)
+  currentAdmissionId String?  @map("current_admission_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  ward       Ward        @relation(fields: [wardId], references: [id])
+  admissions Admission[]
+
+  @@unique([bedNumber, wardId])
+  @@map("beds")
+}
+
+enum BedStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+  RESERVED
+
+  @@map("bed_status")
+}
+
+// ─────────────────────────────────────────────
+// ADMISSIONS (IPD)
+// ─────────────────────────────────────────────
+model Admission {
+  id                    String          @id @default(uuid())
+  admissionNumber       String?         @unique @map("admission_number")
+  patientId             String          @map("patient_id")
+  referringDoctorId     String?         @map("referring_doctor_id")
+  admittingDoctorId     String?         @map("admitting_doctor_id")
+  bedId                 String?         @map("bed_id")
+  wardId                String?         @map("ward_id")
+  admissionDate         DateTime        @default(now()) @map("admission_date")
+  dischargeDate         DateTime?       @map("discharge_date")
+  admissionReason       String?         @db.Text @map("admission_reason")
+  diagnosis             String?         @db.Text
+  dischargeSummary      String?         @db.Text @map("discharge_summary")
+  dischargeInstructions String?         @db.Text @map("discharge_instructions")
+  status                AdmissionStatus @default(ACTIVE)
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
+  deletedAt             DateTime?       @map("deleted_at")
+
+  patient  Patient   @relation(fields: [patientId], references: [id])
+  bed      Bed?      @relation(fields: [bedId], references: [id])
+  ward     Ward?     @relation(fields: [wardId], references: [id])
+  invoices Invoice[]
+
+  @@map("admissions")
+}
+
+enum AdmissionStatus {
+  ACTIVE
+  DISCHARGED
+  TRANSFERRED
+  AMA         // Against Medical Advice
+  EXPIRED
+
+  @@map("admission_status")
+}
+
+// ─────────────────────────────────────────────
+// LAB TEST CATALOG
+// ─────────────────────────────────────────────
+model LabTestCatalog {
+  id              String   @id @default(uuid())
+  name            String
+  code            String?  @unique
+  category        String?  // Hematology | Biochemistry | Microbiology | Radiology
+  sampleType      String?  @map("sample_type") // Blood | Urine | Stool
+  normalRangeMale String?  @map("normal_range_male")
+  normalRangeFemale String? @map("normal_range_female")
+  unit            String?
+  turnaroundHours Int      @default(24) @map("turnaround_hours")
+  price           Decimal? @db.Decimal(10, 2)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("lab_test_catalog")
+}
+
+// ─────────────────────────────────────────────
+// LAB ORDERS
+// ─────────────────────────────────────────────
+model LabOrder {
+  id                  String        @id @default(uuid())
+  orderNumber         String?       @unique @map("order_number")
+  patientId           String        @map("patient_id")
+  visitId             String?       @map("visit_id")
+  orderedBy           String        @map("ordered_by")
+  tests               Json          // [{testCatalogId, testName, price}]
+  status              LabOrderStatus @default(ORDERED)
+  priority            LabPriority   @default(ROUTINE)
+  sampleCollectedAt   DateTime?     @map("sample_collected_at")
+  barcode             String?       @unique
+  notes               String?       @db.Text
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  patient Patient    @relation(fields: [patientId], references: [id])
+  visit   Visit?     @relation(fields: [visitId], references: [id])
+  doctor  User       @relation("OrderedBy", fields: [orderedBy], references: [id])
+  report  LabReport?
+
+  @@map("lab_orders")
+}
+
+enum LabOrderStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  PROCESSING
+  RESULTED
+  REPORTED
+
+  @@map("lab_order_status")
+}
+
+enum LabPriority {
+  ROUTINE
+  URGENT
+  STAT
+
+  @@map("lab_priority")
+}
+
+// ─────────────────────────────────────────────
+// LAB REPORTS
+// ─────────────────────────────────────────────
+model LabReport {
+  id           String   @id @default(uuid())
+  labOrderId   String   @unique @map("lab_order_id")
+  patientId    String   @map("patient_id")
+  reportedBy   String   @map("reported_by")
+  results      Json     // [{testName, value, unit, normalRange, status: normal|high|low|critical}]
+  reportUrl    String?  @map("report_url") // S3 PDF URL
+  remarks      String?  @db.Text
+  reportedAt   DateTime @default(now()) @map("reported_at")
+  isVerified   Boolean  @default(false) @map("is_verified")
+  verifiedBy   String?  @map("verified_by")
+  verifiedAt   DateTime? @map("verified_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  labOrder   LabOrder @relation(fields: [labOrderId], references: [id])
+  reporter   User     @relation("ReportedBy", fields: [reportedBy], references: [id])
+  verifier   User?    @relation("VerifiedBy", fields: [verifiedBy], references: [id])
+
+  @@map("lab_reports")
+}
+
+// ─────────────────────────────────────────────
+// PHARMACY INVENTORY
+// ─────────────────────────────────────────────
+model PharmacyInventory {
+  id           String        @id @default(uuid())
+  name         String
+  genericName  String?       @map("generic_name")
+  category     String?
+  form         MedicineForm?
+  strength     String?
+  manufacturer String?
+  hsnCode      String?       @map("hsn_code")
+  gstRate      Decimal       @default(12.00) @map("gst_rate") @db.Decimal(4, 2)
+  reorderLevel Int           @default(10) @map("reorder_level")
+  isActive     Boolean       @default(true) @map("is_active")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  batches PharmacyBatch[]
+
+  @@map("pharmacy_inventory")
+}
+
+enum MedicineForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  INJECTION
+  CREAM
+  DROPS
+  INHALER
+  POWDER
+  OTHER
+
+  @@map("medicine_form")
+}
+
+// ─────────────────────────────────────────────
+// PHARMACY BATCHES
+// ─────────────────────────────────────────────
+model PharmacyBatch {
+  id                 String   @id @default(uuid())
+  medicineId         String   @map("medicine_id")
+  batchNumber        String   @map("batch_number")
+  expiryDate         DateTime @db.Date @map("expiry_date")
+  quantityAvailable  Int      @default(0) @map("quantity_available")
+  quantitySold       Int      @default(0) @map("quantity_sold")
+  purchasePrice      Decimal? @map("purchase_price") @db.Decimal(10, 2)
+  sellingPrice       Decimal? @map("selling_price") @db.Decimal(10, 2)
+  mrp                Decimal? @db.Decimal(10, 2)
+  supplierId         String?  @map("supplier_id")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  medicine PharmacyInventory @relation(fields: [medicineId], references: [id])
+  supplier Supplier?         @relation(fields: [supplierId], references: [id])
+
+  @@unique([medicineId, batchNumber])
+  @@map("pharmacy_batches")
+}
+
+// ─────────────────────────────────────────────
+// SUPPLIERS
+// ─────────────────────────────────────────────
+model Supplier {
+  id            String   @id @default(uuid())
+  name          String
+  contactPerson String?  @map("contact_person")
+  phone         String?
+  email         String?
+  gstNumber     String?  @map("gst_number")
+  address       String?  @db.Text
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  batches        PharmacyBatch[]
+  purchaseOrders PurchaseOrder[]
+
+  @@map("suppliers")
+}
+
+// ─────────────────────────────────────────────
+// PURCHASE ORDERS
+// ─────────────────────────────────────────────
+model PurchaseOrder {
+  id                   String              @id @default(uuid())
+  poNumber             String?             @unique @map("po_number")
+  supplierId           String              @map("supplier_id")
+  items                Json                // [{medicineId, medicineName, quantity, unitPrice, total}]
+  status               PurchaseOrderStatus @default(DRAFT)
+  totalAmount          Decimal?            @map("total_amount") @db.Decimal(12, 2)
+  orderedBy            String              @map("ordered_by")
+  expectedDeliveryDate DateTime?           @db.Date @map("expected_delivery_date")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+
+  @@map("purchase_orders")
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SENT
+  RECEIVED
+  PARTIAL
+  CANCELLED
+
+  @@map("purchase_order_status")
+}
+
+// ─────────────────────────────────────────────
+// INVOICES
+// ─────────────────────────────────────────────
+model Invoice {
+  id              String        @id @default(uuid())
+  invoiceNumber   String        @unique @map("invoice_number") // INVOPD-2026-000001
+  patientId       String        @map("patient_id")
+  visitId         String?       @map("visit_id")
+  admissionId     String?       @map("admission_id")
+  type            InvoiceType
+  status          InvoiceStatus @default(PENDING)
+  lineItems       Json          @map("line_items") // [{description, quantity, unitPrice, discount, gstRate, total}]
+  subtotal        Decimal       @default(0) @db.Decimal(12, 2)
+  discount        Decimal       @default(0) @db.Decimal(12, 2)
+  taxAmount       Decimal       @default(0) @map("tax_amount") @db.Decimal(12, 2)
+  gstDetails      Json          @default("{}") @map("gst_details")
+  totalAmount     Decimal       @default(0) @map("total_amount") @db.Decimal(12, 2)
+  insuranceAmount Decimal       @default(0) @map("insurance_amount") @db.Decimal(12, 2)
+  patientPayable  Decimal       @default(0) @map("patient_payable") @db.Decimal(12, 2)
+  notes           String?       @db.Text
+  createdBy       String?       @map("created_by")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  patient   Patient    @relation(fields: [patientId], references: [id])
+  visit     Visit?     @relation(fields: [visitId], references: [id])
+  admission Admission? @relation(fields: [admissionId], references: [id])
+  creator   User?      @relation(fields: [createdBy], references: [id])
+  payments  Payment[]
+
+  @@map("invoices")
+}
+
+enum InvoiceType {
+  OPD
+  IPD
+  PHARMACY
+  LAB
+  PACKAGE
+
+  @@map("invoice_type")
+}
+
+enum InvoiceStatus {
+  DRAFT
+  PENDING
+  PAID
+  PARTIAL
+  REFUNDED
+  CANCELLED
+
+  @@map("invoice_status")
+}
+
+// ─────────────────────────────────────────────
+// PAYMENTS
+// ─────────────────────────────────────────────
+model Payment {
+  id            String        @id @default(uuid())
+  invoiceId     String        @map("invoice_id")
+  amount        Decimal       @db.Decimal(12, 2)
+  paymentMethod PaymentMethod @map("payment_method")
+  transactionId String?       @map("transaction_id")
+  status        PaymentStatus @default(PENDING)
+  refundAmount  Decimal?      @map("refund_amount") @db.Decimal(12, 2)
+  refundReason  String?       @map("refund_reason") @db.Text
+  collectedBy   String?       @map("collected_by")
+  paidAt        DateTime      @default(now()) @map("paid_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@map("payments")
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  UPI
+  NETBANKING
+  INSURANCE
+  CHEQUE
+  OTHER
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+// ─────────────────────────────────────────────
+// ATTENDANCE (Staff)
+// ─────────────────────────────────────────────
+model Attendance {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  date      DateTime         @db.Date
+  checkIn   DateTime?        @map("check_in")
+  checkOut  DateTime?        @map("check_out")
+  status    AttendanceStatus
+  notes     String?
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, date])
+  @@map("attendance")
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  HALF_DAY
+  LEAVE
+  HOLIDAY
+
+  @@map("attendance_status")
+}
+
+// ─────────────────────────────────────────────
+// CMS SETTINGS (Per-Hospital Landing Page)
+// ─────────────────────────────────────────────
+model CmsSettings {
+  id             String   @id @default(uuid())
+  section        String   @unique // hero | about | services | doctors | testimonials | gallery | contact
+  isEnabled      Boolean  @default(true) @map("is_enabled")
+  content        Json     @default("{}")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("cms_settings")
+}
+
+// ─────────────────────────────────────────────
+// AUDIT LOGS (Tenant-level)
+// ─────────────────────────────────────────────
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  userEmail  String?  @map("user_email")
+  action     String   // CREATE | UPDATE | DELETE | LOGIN | LOGOUT
+  resource   String   // patients | appointments | invoices | etc
+  resourceId String?  @map("resource_id")
+  oldValues  Json?    @map("old_values")
+  newValues  Json?    @map("new_values")
+  ipAddress  String?  @map("ip_address")
+  userAgent  String?  @map("user_agent")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}

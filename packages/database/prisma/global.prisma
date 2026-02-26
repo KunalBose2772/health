@@ -1,0 +1,219 @@
+// =============================================================
+// GLOBAL DATABASE SCHEMA (SaaS Core)
+// Database: globalwebify_core
+// Tables: tenants, plans, subscriptions, super_admin_users, etc.
+// =============================================================
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/global-client"
+}
+
+// ─────────────────────────────────────────────
+// PLANS
+// ─────────────────────────────────────────────
+model Plan {
+  id            String   @id @default(uuid())
+  name          String   @unique // Starter | Pro | Enterprise
+  priceMonthly  Decimal  @map("price_monthly") @db.Decimal(10, 2)
+  priceYearly   Decimal  @map("price_yearly") @db.Decimal(10, 2)
+  maxUsers      Int      @map("max_users")
+  maxPatients   Int      @map("max_patients")
+  maxBranches   Int      @map("max_branches")
+  features      Json     @default("{}")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  tenants       Tenant[]
+  subscriptions Subscription[]
+
+  @@map("plans")
+}
+
+// ─────────────────────────────────────────────
+// TENANTS
+// ─────────────────────────────────────────────
+model Tenant {
+  id            String       @id @default(uuid())
+  name          String
+  slug          String       @unique // Used as subdomain: slug.globalwebify.com
+  domain        String?      // Custom domain if any
+  logoUrl       String?      @map("logo_url")
+  primaryColor  String       @default("#1E40AF") @map("primary_color")
+  planId        String?      @map("plan_id")
+  status        TenantStatus @default(TRIAL)
+  dbName        String       @unique @map("db_name") // e.g. tenant_apollo_hospitals
+  dbHost        String       @map("db_host")
+  dbPort        Int          @default(5432) @map("db_port")
+  features      Json         @default("{}")
+  settings      Json         @default("{}")
+  trialEndsAt   DateTime?    @map("trial_ends_at")
+  resellerId    String?      @map("reseller_id")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  deletedAt     DateTime?    @map("deleted_at")
+
+  plan          Plan?        @relation(fields: [planId], references: [id])
+  reseller      Reseller?    @relation(fields: [resellerId], references: [id])
+  subscriptions Subscription[]
+  systemLogs    SystemLog[]
+  supportTickets SupportTicket[]
+
+  @@map("tenants")
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  TRIAL
+  CANCELLED
+
+  @@map("tenant_status")
+}
+
+// ─────────────────────────────────────────────
+// SUBSCRIPTIONS
+// ─────────────────────────────────────────────
+model Subscription {
+  id                      String             @id @default(uuid())
+  tenantId                String             @map("tenant_id")
+  planId                  String             @map("plan_id")
+  status                  SubscriptionStatus @default(TRIALING)
+  billingCycle            BillingCycle       @default(MONTHLY) @map("billing_cycle")
+  currentPeriodStart      DateTime?          @map("current_period_start")
+  currentPeriodEnd        DateTime?          @map("current_period_end")
+  razorpaySubscriptionId  String?            @map("razorpay_subscription_id")
+  stripeSubscriptionId    String?            @map("stripe_subscription_id")
+  cancelledAt             DateTime?          @map("cancelled_at")
+  createdAt               DateTime           @default(now()) @map("created_at")
+  updatedAt               DateTime           @updatedAt @map("updated_at")
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id])
+  plan    Plan    @relation(fields: [planId], references: [id])
+
+  @@map("subscriptions")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  PAST_DUE
+  TRIALING
+  INCOMPLETE
+
+  @@map("subscription_status")
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+
+  @@map("billing_cycle")
+}
+
+// ─────────────────────────────────────────────
+// SUPER ADMIN USERS
+// ─────────────────────────────────────────────
+model SuperAdminUser {
+  id           String         @id @default(uuid())
+  name         String
+  email        String         @unique
+  passwordHash String         @map("password_hash")
+  role         SuperAdminRole @default(SUPPORT)
+  isActive     Boolean        @default(true) @map("is_active")
+  lastLoginAt  DateTime?      @map("last_login_at")
+  twoFaSecret  String?        @map("two_fa_secret")
+  twoFaEnabled Boolean        @default(false) @map("two_fa_enabled")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  @@map("super_admin_users")
+}
+
+enum SuperAdminRole {
+  SUPERADMIN
+  SUPPORT
+  FINANCE
+
+  @@map("super_admin_role")
+}
+
+// ─────────────────────────────────────────────
+// RESELLERS
+// ─────────────────────────────────────────────
+model Reseller {
+  id             String   @id @default(uuid())
+  name           String
+  email          String   @unique
+  phone          String?
+  commissionRate Decimal  @default(10.00) @map("commission_rate") @db.Decimal(5, 2)
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  tenants Tenant[]
+
+  @@map("resellers")
+}
+
+// ─────────────────────────────────────────────
+// SYSTEM LOGS
+// ─────────────────────────────────────────────
+model SystemLog {
+  id         String   @id @default(uuid())
+  tenantId   String?  @map("tenant_id")
+  actorType  String   @map("actor_type") // super_admin | tenant_user | system
+  actorId    String?  @map("actor_id")
+  action     String
+  resource   String?
+  resourceId String?  @map("resource_id")
+  metadata   Json     @default("{}")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tenant Tenant? @relation(fields: [tenantId], references: [id])
+
+  @@map("system_logs")
+}
+
+// ─────────────────────────────────────────────
+// SUPPORT TICKETS
+// ─────────────────────────────────────────────
+model SupportTicket {
+  id          String        @id @default(uuid())
+  tenantId    String        @map("tenant_id")
+  subject     String
+  description String?       @db.Text
+  status      TicketStatus  @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@map("support_tickets")
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+
+  @@map("ticket_status")
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+
+  @@map("ticket_priority")
+}

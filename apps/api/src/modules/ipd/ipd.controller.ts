@@ -1,0 +1,1 @@
+import { Controller } from '@nestjs/common'; import { ApiTags } from '@nestjs/swagger'; import { IpdService } from './ipd.service'; @ApiTags('Ipd') @Controller('ipd') export class IpdController { constructor(private readonly service: IpdService) {} }
